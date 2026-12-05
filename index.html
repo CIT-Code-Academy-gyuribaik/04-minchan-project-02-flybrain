@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FlyBrain — 신호 확산 시뮬레이터</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --line: #22304a;
+      --text: #e6ecf5;
+      --muted: #8593a8;
+      --accent: #5ad1ff;
+      --exc: #7CFFB2;
+      --inh: #ff6b7a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+      font-family: system-ui, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+    body { display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+    aside { background: var(--panel); border-right: 1px solid var(--line); display: flex;
+      flex-direction: column; min-height: 0; }
+    header { padding: 16px 16px 8px; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .controls { padding: 8px 16px 12px; border-bottom: 1px solid var(--line); }
+    .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    button { background: #1c2740; color: var(--text); border: 1px solid var(--line);
+      border-radius: 8px; padding: 8px 12px; cursor: pointer; font: inherit; font-size: 13px; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #04121c; border-color: var(--accent);
+      font-weight: 700; flex: 1; }
+    button.primary:disabled { opacity: .5; cursor: default; }
+    input[type=search] { width: 100%; background: #0e1422; color: var(--text);
+      border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; }
+    .groups { flex: 1; overflow: auto; padding: 8px 8px 16px; min-height: 0; }
+    .group { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px;
+      cursor: pointer; font-size: 13px; }
+    .group:hover { background: #18213a; }
+    .group input { accent-color: var(--accent); }
+    .group .n { margin-left: auto; color: var(--muted); font-size: 11px; }
+    .stats { font-size: 12px; color: var(--muted); line-height: 1.7; }
+    .stats b { color: var(--text); font-weight: 600; }
+    .legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+    main { position: relative; min-width: 0; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #tip { position: absolute; pointer-events: none; background: rgba(10,14,22,.95); border: 1px solid var(--line);
+      border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.5; display: none; max-width: 340px; }
+    #hint { position: absolute; left: 16px; bottom: 12px; color: var(--muted); font-size: 12px; }
+    #time { position: absolute; right: 16px; top: 12px; color: var(--muted); font-size: 13px;
+      font-variant-numeric: tabular-nums; }
+    @media (max-width: 760px) {
+      body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: 100vh; }
+      aside { max-height: 45vh; }
+      main { height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <header>
+      <h1>FlyBrain 신호 확산</h1>
+      <div class="sub">
+        초파리 뇌 연결체(FlyWire) 기반 부분 그래프에서, 선택한 세포 그룹을 자극했을 때
+        신호가 시냅스를 따라 퍼지는 모습을 보여줍니다.
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="row">
+        <button class="primary" id="stim">자극 주기</button>
+        <button id="reset">초기화</button>
+      </div>
+      <div class="row">
+        <label class="sub" for="speed">속도</label>
+        <input id="speed" type="range" min="0.2" max="3" step="0.1" value="1" style="flex:1" />
+        <span class="sub" id="speedVal">1.0x</span>
+      </div>
+      <div class="row legend">
+        <span><span class="dot" style="background:var(--exc)"></span>흥분성</span>
+        <span><span class="dot" style="background:var(--inh)"></span>억제성</span>
+        <span><span class="dot" style="background:var(--accent)"></span>자극 뉴런</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <input id="filter" type="search" placeholder="그룹 검색" />
+      <div class="row">
+        <button id="all">전체 선택</button>
+        <button id="none">전체 해제</button>
+      </div>
+      <div class="row stats" id="selStats"></div>
+    </div>
+
+    <div class="groups" id="groups"></div>
+  </aside>
+
+  <main>
+    <canvas id="c"></canvas>
+    <div id="time">t = 0.0 ms · 활성 0</div>
+    <div id="tip"></div>
+    <div id="hint">그룹을 고르고 「자극 주기」를 누르세요. 마우스를 올리면 뉴런 정보가 보입니다.</div>
+  </main>
+
+  <script src="data/graph.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
